@@ -49,7 +49,8 @@ bool HardwareProfile::Load() {
     regenerate = true;
   } else {
     std::ifstream in(m_File, std::ios::binary);
-    std::string content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    std::string content((std::istreambuf_iterator<char>(in)),
+                        std::istreambuf_iterator<char>());
     in.close();
 
     if (content.find_first_not_of(" \t\r\n") == std::string::npos) {
@@ -61,7 +62,8 @@ bool HardwareProfile::Load() {
         fs::path bak = m_File;
         bak += ".bak";
         fs::copy_file(m_File, bak, fs::copy_options::overwrite_existing, ec);
-        spdlog::warn("Profile invalid, backup in {}, regenerating", bak.string());
+        spdlog::warn("Profile invalid, backup in {}, regenerating",
+                     bak.string());
         regenerate = true;
       } else {
         m_Data = std::move(parsed);
@@ -242,10 +244,13 @@ bool HardwareProfile::Redo() {
   return true;
 }
 
-HardwareProfileEditorAppWindow::HardwareProfileEditorAppWindow(const std::string &path,
-                                                               const std::string &name) {
+HardwareProfileEditorAppWindow::HardwareProfileEditorAppWindow(
+    const std::string &path, const std::string &name) {
   m_AppWindow = std::make_shared<Cherry::AppWindow>(name, name);
   m_Profile = std::make_unique<HardwareProfile>(path);
+
+  m_AppWindow->SetIcon(
+      eFusion::get_path("assets/resources/icons/mcu_simple.png"));
 
   m_AppWindow->SetLeftMenubarCallback([this]() { menubar(); });
   m_AppWindow->SetSaveMode(true);
@@ -259,12 +264,14 @@ HardwareProfileEditorAppWindow::HardwareProfileEditorAppWindow(const std::string
   Sync();
 }
 
-std::shared_ptr<Cherry::AppWindow> &HardwareProfileEditorAppWindow::GetAppWindow() {
+std::shared_ptr<Cherry::AppWindow> &
+HardwareProfileEditorAppWindow::GetAppWindow() {
   return m_AppWindow;
 }
 
 std::shared_ptr<HardwareProfileEditorAppWindow>
-HardwareProfileEditorAppWindow::Create(const std::string &path, const std::string &name) {
+HardwareProfileEditorAppWindow::Create(const std::string &path,
+                                       const std::string &name) {
   auto instance = std::shared_ptr<HardwareProfileEditorAppWindow>(
       new HardwareProfileEditorAppWindow(path, name));
   instance->SetupRenderCallback();
@@ -280,9 +287,12 @@ void HardwareProfileEditorAppWindow::SetupRenderCallback() {
   });
 }
 
-void HardwareProfileEditorAppWindow::Sync() { m_AppWindow->SetSaved(!m_Profile->IsDirty()); }
+void HardwareProfileEditorAppWindow::Sync() {
+  m_AppWindow->SetSaved(!m_Profile->IsDirty());
+}
 
-bool HardwareProfileEditorAppWindow::SetValue(const std::string &key, Json value) {
+bool HardwareProfileEditorAppWindow::SetValue(const std::string &key,
+                                              Json value) {
   bool changed = m_Profile->Set(key, std::move(value));
   Sync();
   return changed;
@@ -294,14 +304,15 @@ bool HardwareProfileEditorAppWindow::RemoveValue(const std::string &key) {
   return changed;
 }
 
-bool HardwareProfileEditorAppWindow::PushValue(const std::string &key, Json value) {
+bool HardwareProfileEditorAppWindow::PushValue(const std::string &key,
+                                               Json value) {
   bool changed = m_Profile->Push(key, std::move(value));
   Sync();
   return changed;
 }
 
-bool HardwareProfileEditorAppWindow::InsertValue(const std::string &key, size_t index,
-                                                 Json value) {
+bool HardwareProfileEditorAppWindow::InsertValue(const std::string &key,
+                                                 size_t index, Json value) {
   bool changed = m_Profile->Insert(key, index, std::move(value));
   Sync();
   return changed;
@@ -351,10 +362,6 @@ void HardwareProfileEditorAppWindow::shortcuts() {
     Redo();
 }
 
-void HardwareProfileEditorAppWindow::render() {
-  shortcuts();
-
-
-}
+void HardwareProfileEditorAppWindow::render() { shortcuts(); }
 
 }; // namespace ModuleUI
