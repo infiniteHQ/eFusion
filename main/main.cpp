@@ -50,19 +50,13 @@ public:
       eFusion::create_firmware_schematic_in_path(path);
     }, "Firmware Schematic", "f", "#ffc800", eFusion::get_path("assets/resources/icons/schematic.png")));
 
-
-
     this->set_credits_file(eFusion::get_path("CREDITS"));
-    this->add_documentation("Take the editor", "Edit a txt file",
-                            eFusion::get_path("docs/main.md"));
-    this->add_documentation("Take the editor", "Find specific text",
-                            eFusion::get_path("docs/main.md"));
+    this->add_documentation("Take the editor", "Edit a txt file", eFusion::get_path("docs/main.md"));
+    this->add_documentation("Take the editor", "Find specific text", eFusion::get_path("docs/main.md"));
   }
 
   void init_ui() override {
-    // CherryApp.AddFont(
-    //     "JetBrainsMono",
-    //     eFusion::get_path("resources/fonts/JetBrainsMono-Regular.ttf"), 40.0f);
+    // 
   }
 
   void destroy() override {

@@ -1,5 +1,10 @@
 #include "hardware_profile_editor.hpp"
+
+
+#include "hardware_profile_editor.hpp"
 #include "../../../src/module.hpp"
+
+#include <string>
 
 namespace ModuleUI {
 
@@ -246,27 +251,37 @@ bool HardwareProfile::Redo() {
 
 HardwareProfileEditorAppWindow::HardwareProfileEditorAppWindow(
     const std::string &path, const std::string &name) {
-  m_AppWindow = std::make_shared<Cherry::AppWindow>(name, name);
+  m_AppWindow_ = std::make_shared<Cherry::AppWindow>(name, name);
   m_Profile = std::make_unique<HardwareProfile>(path);
 
-  m_AppWindow->SetIcon(
+  m_AppWindow_->SetIcon(
       eFusion::get_path("assets/resources/icons/mcu_simple.png"));
 
-  m_AppWindow->SetLeftMenubarCallback([this]() { menubar(); });
-  m_AppWindow->SetSaveMode(true);
+  m_AppWindow_->SetLeftMenubarCallback([this]() { menubar(); });
+  m_AppWindow_->SetSaveMode(true);
 
-  m_AppWindow->m_CloseCallback = [=]() {
-    Cherry::DeleteAppWindow(m_AppWindow);
-    m_AppWindow->SetVisibility(false);
+  m_AppWindow_->m_CloseCallback = [=]() {
+    Cherry::DeleteAppWindow(m_AppWindow_);
+    m_AppWindow_->SetVisibility(false);
   };
 
   this->ctx = vxe::get_current_context();
   Sync();
 }
 
+  HardwareProfileChild *HardwareProfileEditorAppWindow::get_child(const std::string &child_name) {
+    auto it = std::find_if(childs_.begin(), childs_.end(), [&child_name](const HardwareProfileChild &child) {
+      return child.Name == child_name;
+    });
+    if (it != childs_.end()) {
+      return &(*it);
+    }
+    return nullptr;
+  }
+
 std::shared_ptr<Cherry::AppWindow> &
 HardwareProfileEditorAppWindow::GetAppWindow() {
-  return m_AppWindow;
+  return m_AppWindow_;
 }
 
 std::shared_ptr<HardwareProfileEditorAppWindow>
@@ -280,7 +295,7 @@ HardwareProfileEditorAppWindow::Create(const std::string &path,
 
 void HardwareProfileEditorAppWindow::SetupRenderCallback() {
   auto self = shared_from_this();
-  m_AppWindow->SetRenderCallback([self]() {
+  m_AppWindow_->SetRenderCallback([self]() {
     if (self) {
       self->render();
     }
@@ -288,7 +303,7 @@ void HardwareProfileEditorAppWindow::SetupRenderCallback() {
 }
 
 void HardwareProfileEditorAppWindow::Sync() {
-  m_AppWindow->SetSaved(!m_Profile->IsDirty());
+  m_AppWindow_->SetSaved(!m_Profile->IsDirty());
 }
 
 bool HardwareProfileEditorAppWindow::SetValue(const std::string &key,
@@ -337,12 +352,40 @@ bool HardwareProfileEditorAppWindow::Save() {
 }
 
 void HardwareProfileEditorAppWindow::menubar() {
-  if (CherryGUI::MenuItem("Save", "Ctrl+S", false, m_Profile->IsDirty()))
-    Save();
-  if (CherryGUI::MenuItem("Undo", "Ctrl+Z", false, m_Profile->CanUndo()))
-    Undo();
-  if (CherryGUI::MenuItem("Redo", "Ctrl+Y", false, m_Profile->CanRedo()))
-    Redo();
+    CherryGUI::SetCursorPosX(CherryGUI::GetCursorPosX() + 3.0f);
+    CherryNextComponent.SetProperty("padding_y", "6.0f");
+    CherryNextComponent.SetProperty("padding_x", "10.0f");
+
+    if (CherryKit::ButtonImageText(
+            "Save", GetPath("resources/imgs/icons/misc/icon_add.png"))
+            .GetDataAs<bool>("isClicked")) {
+       Save();
+    }
+
+    CherryGUI::PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
+    CherryGUI::PushStyleColor(ImGuiCol_Separator, Cherry::HexToRGBA("#444444AA"));
+    CherryGUI::Separator();
+    CherryGUI::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(2, 12));
+
+    CherryNextComponent.SetProperty("color_border", "#00000000");
+    CherryNextComponent.SetProperty("color_border_hovered", "#00000000");
+    CherryNextComponent.SetProperty("color_border_pressed", "#00000000");
+    CherryNextComponent.SetProperty("padding_y", "6.0f");
+    if (CherryKit::ButtonImageText(
+            "Undo", GetPath("resources/imgs/icons/misc/icon_save.png"))
+            .GetDataAs<bool>("isClicked")) {
+    	Undo();
+    }
+    
+    CherryNextComponent.SetProperty("color_border", "#00000000");
+    CherryNextComponent.SetProperty("color_border_hovered", "#00000000");
+    CherryNextComponent.SetProperty("color_border_pressed", "#00000000");
+    CherryNextComponent.SetProperty("padding_y", "6.0f");
+    if (CherryKit::ButtonImageText(
+            "Redo", GetPath("resources/imgs/icons/misc/icon_save.png"))
+            .GetDataAs<bool>("isClicked")) {
+    	Redo();
+    }
 }
 
 void HardwareProfileEditorAppWindow::shortcuts() {
@@ -362,6 +405,85 @@ void HardwareProfileEditorAppWindow::shortcuts() {
     Redo();
 }
 
-void HardwareProfileEditorAppWindow::render() { shortcuts(); }
+void HardwareProfileEditorAppWindow::render() { 
+	shortcuts(); 
+	
+    const float minPaneWidth = 50.0f;
+    const float splitterWidth = 1.5f;
+
+    std::string label = "left_pane" + m_AppWindow_->m_Name;
+    CherryGUI::PushStyleColor(ImGuiCol_ChildBg, Cherry::HexToRGBA("#35353535"));
+    CherryGUI::PushStyleColor(ImGuiCol_Border, Cherry::HexToRGBA("#00000000"));
+    CherryGUI::PushStyleVar(ImGuiStyleVar_ChildRounding, 0.0f);
+    CherryGUI::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(0.0f, 0.0f));
+    CherryGUI::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+    CherryGUI::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.0f, 0.0f));
+    CherryGUI::BeginChild(label.c_str(), ImVec2(left_panel_width_, 0), true, 0);
+
+    CherryGUI::SetCursorPosY(CherryGUI::GetCursorPosY() + 5.0f);
+    CherryGUI::SetCursorPosX(CherryGUI::GetCursorPosX() + 5.0f);
+    CherryGUI::Image(Cherry::GetTexture(Cherry::GetPath("resources/imgs/settings_banner.png")), ImVec2(280, 142));
+
+    // CherryStyle::SetPadding(7.0f);
+
+    for (const auto &child : childs_) {
+      if (child.Name == selected_child_name_) {
+        // opt.hex_text_idle = "#FFFFFFFF";
+      } else {
+        // opt.hex_text_idle = "#A9A9A9FF";
+      }
+      std::string child_name;
+
+      if (child.Name.rfind("?loc:", 0) == 0) {
+        std::string localeName = child.Name.substr(5);
+        child_name = Cherry::GetLocale(localeName) + "####" + localeName;
+      } else {
+        child_name = child.Name;
+      }
+
+      CherryNextComponent.SetProperty("color_bg", "#00000000");
+      CherryNextComponent.SetProperty("color_border", "#00000000");
+      CherryNextComponent.SetProperty("padding_x", "2");
+      CherryNextComponent.SetProperty("padding_y", "2");
+      CherryNextComponent.SetProperty("size_x", "20");
+      CherryNextComponent.SetProperty("size_y", "20");
+      CherryGUI::SetCursorPosX(CherryGUI::GetCursorPosX() + 7.5f);
+      if (CherryKit::ButtonImageText(CherryID(child_name), child_name.c_str(), child.LogoPath).GetData("isClicked") ==
+          "true") {
+        selected_child_name_ = child.Name;
+      }
+    }
+
+    CherryGUI::EndChild();
+    CherryGUI::PopStyleVar(4);
+    CherryGUI::PopStyleColor(2);
+
+    CherryGUI::SameLine();
+    CherryGUI::BeginGroup();
+
+    CherryGUI::SetCursorPosX(CherryGUI::GetCursorPosX() + 20.0f);
+
+    if (!selected_child_name_.empty()) {
+      CherryGUI::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(20.0f, 20.0f));
+      CherryGUI::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(20.0f, 20.0f));
+
+      if (CherryGUI::BeginChild(
+              "ChildPanel", ImVec2(0, 0), false, ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_AlwaysVerticalScrollbar)) {
+        auto child = get_child(selected_child_name_);
+
+        if (child) {
+          std::function<void()> pannel_render = child->RenderCallback;
+          if (pannel_render) {
+            pannel_render();
+          }
+        }
+      }
+      CherryGUI::EndChild();
+
+      CherryGUI::PopStyleVar(2);
+    }
+
+    CherryGUI::EndGroup();
+}
 
 }; // namespace ModuleUI

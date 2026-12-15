@@ -16,7 +16,19 @@
 #include <vector>
 
 namespace ModuleUI {
-
+  struct HardwareProfileChild {
+    std::function<void()> RenderCallback;
+    std::string LogoPath;
+    std::string Name;
+    HardwareProfileChild(
+        const std::string &name,
+        const std::function<void()> &rendercallback = []() { },
+        const std::string &logopath = "undefined")
+        : Name(name),
+          RenderCallback(rendercallback),
+          LogoPath(logopath) { };
+  };
+  
 class HardwareProfile {
 public:
   using Json = nlohmann::json;
@@ -30,6 +42,7 @@ public:
   Json GetJson(const std::string &key) const;
   size_t Size(const std::string &key) const;
   std::vector<std::string> Keys(const std::string &key) const;
+
 
   template <typename T> T Get(const std::string &key, T fallback = T{}) const {
     try {
@@ -83,7 +96,7 @@ public:
   static std::shared_ptr<HardwareProfileEditorAppWindow> Create(const std::string &path,
                                                                 const std::string &name);
   void SetupRenderCallback();
-
+	HardwareProfileChild *get_child(const std::string &child_name);
   template <typename T> T GetValue(const std::string &key, T fallback = T{}) const {
     return m_Profile->Get<T>(key, std::move(fallback));
   }
@@ -107,8 +120,11 @@ private:
   bool m_NameEditing = false;
 
   // Cherry
-  std::shared_ptr<Cherry::AppWindow> m_AppWindow;
+  std::vector<HardwareProfileChild> childs_;
+  std::shared_ptr<Cherry::AppWindow> m_AppWindow_;
   ComponentsPool m_ComponentPool;
+  std::string selected_child_name_;
+  float left_panel_width_ = 290.0f;
 };
 }; // namespace ModuleUI
 
